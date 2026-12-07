@@ -1,0 +1,67 @@
+1. Soldering iron
+Temperature adjustable
+Fine tip
+60W or more preferred
+Good stand included
+
+
+
+2. Fine solder
+0.5 mm or 0.6 mm solder
+Rosin core
+63/37 or 60/40 tin-lead is easiest to use
+Lead-free is safer environmentally but harder to solder
+
+
+
+3. Flux
+No-clean flux pen
+or no-clean flux paste
+
+
+
+4. Multimeter
+DC voltage
+Continuity beep
+Resistance
+Current measurement
+Sharp probes
+
+
+
+5. Wire cutter / flush cutter
+e.g. Hakko CHP-170 flush cutter
+
+
+6. Wire stripper
+trips 20–30 AWG
+or 24–32 AWG
+
+
+
+7. Tweezers
+ESD-safe tweezers
+Straight and curved tips
+
+
+
+8. Small pliers
+needle-nose pliers
+small side cutters if not already covered
+
+
+
+13. Desoldering braid / solder wick
+
+
+
+31. Precision screwdriver set
+
+
+
+Battery / main power wires: 24–26 AWG preferred, 28 AWG acceptable if very short
+Button / signal wires: 28–30 AWG
+Use stranded silicone-insulated wire.
+
+Camera flex extension: exact matching FPC type, keep short; OV2640 compatible, 24-pin FPC, 0.5 mm pitch, same-side contacts(FPC cables have exposed copper contacts either: same side; opposite sides)
+Antenna cable: only if using U.FL/IPEX external antenna

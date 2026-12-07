@@ -1,0 +1,10 @@
+ESP32 serial monitor(logs)
+pio device monitor -b 115200
+
+pio device list
+It may sometimes get stuck. Do:
+Hold BOOT
+Press and release RESET
+Release BOOT
+Run:
+pio device list

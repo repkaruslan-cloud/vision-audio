@@ -1,0 +1,104 @@
+Have PlatformIO installed
+
+
+To build/flash the ESP board:
+Open: <REPOSITORY_ROOT>\firmware
+
+For the ESP32:
+cd <REPOSITORY_ROOT>\firmware
+pio run -e esp32cam_ai_thinker -t upload;
+For the xiao_esp32s3_sense:
+pio run -e xiao_esp32s3_sense -t upload;
+Only clean if you get weird compile/upload behavior, old code seems to remain, or PlatformIO is not detecting changes.:
+pio run -e xiao_esp32s3_sense -t clean
+
+
+To change image capture setting:
+
+Enter:
+firmware/vision_esp32_camera/camera_tweak_config.h
+
+Example. Change Medium to Max:
+#define VISIONCAM_DEFAULT_CAMERA_PROFILE VISIONCAM_PROFILE_MEDIUM;
+#define VISIONCAM_DEFAULT_CAMERA_PROFILE VISIONCAM_PROFILE_MAX
+
+Available values:
+tiny
+low
+medium
+high
+max
+
+Example URLs:
+  http://192.168.4.1/config?camera_profile=tiny
+  http://192.168.4.1/config?camera_profile=low
+  http://192.168.4.1/config?camera_profile=medium
+  http://192.168.4.1/config?camera_profile=high
+  http://192.168.4.1/config?camera_profile=max
+
+To change camera inversion/orientation correction in firmware:
+
+The patched firmware fixes the upside-down module on the ESP side by setting
+sensor hmirror/vflip before JPEG encoding. Default:
+
+  #define VISIONCAM_DEFAULT_ORIENTATION VISIONCAM_ORIENTATION_UPSIDE_DOWN
+
+Available values:
+  VISIONCAM_ORIENTATION_NORMAL
+  VISIONCAM_ORIENTATION_UPSIDE_DOWN
+  VISIONCAM_ORIENTATION_HMIRROR
+  VISIONCAM_ORIENTATION_VFLIP
+
+Runtime test URLs:
+  http://192.168.4.1/config?orientation=upside_down
+  http://192.168.4.1/config?orientation=normal
+  http://192.168.4.1/config?orientation=hmirror
+  http://192.168.4.1/config?orientation=vflip
+
+After flashing this firmware, leave the Android "Legacy Android ESP image
+correction" field as none, otherwise the image can be corrected twice.
+
+
+Battery status monitor:
+The firmware now exposes /battery and includes a nested "battery" object in
+/health. It is disabled until BATTERY_ADC_PIN is set, because the LiPo voltage
+must be wired to a FREE ADC pin through a resistor divider.
+
+Example XIAO ESP32S3 Sense build flags after wiring BAT+ through 100k/100k to
+D8/GPIO7:
+    -DBATTERY_ADC_PIN=XIAO_D8
+    -DBATTERY_DIVIDER_MULTIPLIER_MILLIS=2000
+    -DBATTERY_CAPACITY_MAH=500
+    -DBATTERY_ACTIVE_CURRENT_MA=170
+
+Never connect LiPo/BAT+ directly to an ESP32 GPIO. Use a divider.
+Open http://192.168.4.1/battery to test.
+
+
+Battery status update - state current model and voltage trend:
+The firmware now exposes not just a fixed-current runtime estimate but also:
+  1. a rolling state-based current model over BATTERY_ACTIVITY_WINDOW_SECONDS,
+     with states idle_off, idle_moderate, idle_deep_awake, http, capture, and
+     wifi_transfer; and
+  2. a voltage_trend object that estimates discharge slope after enough
+     unplugged voltage samples have been collected.
+
+Useful current-model build flags:
+    -DBATTERY_IDLE_CURRENT_MA=170
+    -DBATTERY_MODERATE_IDLE_CURRENT_MA=120
+    -DBATTERY_DEEP_IDLE_AWAKE_CURRENT_MA=120
+    -DBATTERY_HTTP_CURRENT_MA=170
+    -DBATTERY_CAPTURE_CURRENT_MA=260
+    -DBATTERY_WIFI_TRANSFER_CURRENT_MA=210
+    -DBATTERY_ACTIVITY_WINDOW_SECONDS=600
+    -DBATTERY_ACTIVITY_BUCKET_SECONDS=10
+
+Useful voltage-trend build flags:
+    -DBATTERY_VOLTAGE_TREND_SAMPLE_INTERVAL_MS=30000
+    -DBATTERY_VOLTAGE_TREND_MIN_SPAN_MS=180000
+    -DBATTERY_VOLTAGE_TREND_MIN_DROP_MV=12
+    -DBATTERY_VOLTAGE_TREND_EMPTY_MV=3300
+
+The JSON field discharge_current_ma is now the rolling state-model average
+current, not only a fixed BATTERY_ACTIVE_CURRENT_MA value. The old-style fixed
+sleep-mode fallback is still reported as fallback_sleep_current_ma.

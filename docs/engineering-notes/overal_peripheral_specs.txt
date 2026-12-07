@@ -1,0 +1,110 @@
+ESP32 board with:
+
+Spec	                        Recommendation
+Chip	                        ESP32-S3 preferred, ESP32-WROVER also okay
+PSRAM	                        Yes, strongly recommended
+Flash	                        8 MB or more preferred
+USB programming	                USB-C  preferred
+Wi‑Fi	                        2.4 GHz Wi‑Fi
+Camera support	                Built-in camera connector/module
+GPIO available	                At least 1 free GPIO for trigger button
+Arduino/ESP-IDF support	        Yes
+
+
+Camera specs 
+
+Sensor	                        OV2640 minimum
+Resolution	                    1600x1200 max, but use lower for speed
+JPEG support	                Yes
+Focus	                        Fixed focus is okay
+Connector	                    Compatible with board
+Lens type	                    Normal lens or pinhole-style depending on enclosure
+
+Wi‑Fi specs 
+
+Feature                     	Needed?
+2.4 GHz Wi‑Fi               	Yes
+5 GHz Wi‑Fi                 	Not needed
+Access Point mode           	Yes
+HTTP server support         	Yes
+Static local IP             	Recommended
+External antenna	            Optional                    May require a RF coax adapter cable, usually called a: U.FL / IPEX to SMA pigtail
+
+
+Battery and charging specs
+
+Battery type	                Single-cell 3.7V LiPo/Li-ion
+Battery connector	            JST connector or clear BAT pads
+USB charging	                Yes
+Charging current	            100–500 mA okay
+Power switch	                Nice to have
+Regulator	                    Stable enough for Wi‑Fi/camera current spikes
+
+300 mAh =                       very compact, shorter runtime
+500 mAh =                       good balance
+1000 mAh =                      longer runtime, larger
+
+
+Trigger/control specs
+
+Free GPIO	                    At least 1
+Boot-safe pin	                Preferably yes
+Exposed pads/pins	            Yes
+Internal pull-up usable     	Yes
+
+You need at least one available GPIO pin
+
+
+
+Recommended boards
+
+Seeed XIAO ESP32S3 Sense
+M5Stack Timer Camera / CamS3
+ESP32-CAM USB-C variants
+LILYGO T-Camera S3
+Waveshare ESP32-S3-CAM
+
+The ESP32-CAM BOARD HAS:
+ESP32 chip
+camera connector
+microSD slot
+Wi-Fi
+GPIO pins
+camera attached
+BUT IT USALLY DOESN´T HAVE:
+USB-C
+USB-to-serial chip
+battery charger
+convenient programming circuit
+
+That´s ehy you use an additional programer; ESP32-CAM-MB
+
+
+
+In case of having no Battery support:
+3.7V LiPo battery
+   ↓
+LiPo charger/protection board (TP4056 USB-C LiPo charger/protection board)
+   ↓
+5V boost converter (most boards use a 5v input) (MT3608 boost converter). Account for the C score: Charging_current/Battery´s_capacity; Charging_mA/Battery´s_mAh; 1A/300mAh=3.3 (bad); 1A/1Ah=1 (good); 1A/2Ah=.5 (conservative). For discharging current (eg, 2A) it doesn´t matter as much, the IC board will consume as much it needs
+   ↓
+ESP32 camera board
+
+In case board´s voltage´s below that of the LiPos:
+LiPo → charger/protection → 3.3V regulator → board 3.3V
+
+Board has BAT/VBAT (direct battery charge support) pin but no charging;
+You would still need: external LiPo charger
+
+ESP32-CAM boards can brown out if the power supply is weak.
+If you get random resets, add a capacitor near the ESP32 board power input:
+470 µF to 1000 µF electrolytic capacitor between 5V and GND; 0.1 µF ceramic capacitor near power input
+
+
+
+Connector type and polarity; Before plugging in the battery, check:
+battery red wire = +
+battery black wire = -
+board BAT+ = +
+board BAT- = -
+

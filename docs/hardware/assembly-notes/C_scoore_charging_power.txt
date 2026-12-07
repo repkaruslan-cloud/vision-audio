@@ -1,0 +1,44 @@
+1) TP4056 resistor to lower the charging C-rate
+The resistor to change is the PROG resistor on the TP4056 board. It is usually an SMD resistor marked “122” = 1.2 kΩ, often near the TP4056 chip and connected to the PROG pin.
+
+TP4056 charge current is approximately:
+
+[
+I_{CHG}(mA) = \frac{1200}{R_{PROG}(kΩ)}
+]
+
+So to lower charging current, use a larger resistor.
+
+RPROG	Charge current
+1.2 kΩ	~1000 mA
+2.0 kΩ	~600 mA
+2.4 kΩ	~500 mA
+3.0 kΩ	~400 mA
+4.7 kΩ	~255 mA
+5.1 kΩ	~235 mA
+6.8 kΩ	~175 mA
+8.2 kΩ	~145 mA
+10 kΩ	~120 mA
+12 kΩ	~100 mA
+Use:
+
+[
+I_{CHG} = BatteryCapacity(mAh) \times C\text{-rate}
+]
+
+Examples:
+
+500 mAh battery
+
+0.5C = 250 mA → use around 4.7 kΩ
+0.2C = 100 mA → use around 12 kΩ
+1000 mAh battery
+
+0.5C = 500 mA → use around 2.4 kΩ
+0.25C = 250 mA → use around 4.7 kΩ
+300 mAh battery
+
+0.5C = 150 mA → use around 8.2 kΩ
+safer/conservative ≈100 mA → use 12 kΩ
+For small LiPo cells, I would usually choose 0.2C–0.5C, not 1C.
+

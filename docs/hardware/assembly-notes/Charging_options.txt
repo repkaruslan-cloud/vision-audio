@@ -1,0 +1,3 @@
+bOOster+charger
+
+Best fix: use a 1S lithium power-bank/UPS module

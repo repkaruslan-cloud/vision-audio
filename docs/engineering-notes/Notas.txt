@@ -1,0 +1,47 @@
+Project´s goal:
+Connecting the camera and an audio output (an earbud) to a cellphone app; these all materials, audio (OUTPUT) and photos (input), should be processed within the cellphone´s app.
+The app itself would be a script connecting to an ai api, so whenever a picture ´s taken, this "ai" can process that image, and  answer for it. Whatever a answer´s prompted, it should be sent as an audio to the already mentioned "earbuds"
+
+Phase 1: Software prototype
+Use only:
+
+Phone camera
+Bluetooth earbuds
+AI API
+Android TTS
+Goal: prove the full pipeline works.
+
+Phase 2: Add external camera
+Choose one:
+
+USB UVC camera for direct connection
+ESP32-CAM for Wi-Fi snapshot capture
+Raspberry Pi camera for more advanced control
+
+Phase 3: Add trigger/control
+Options:
+
+Button inside the app
+Bluetooth shutter button
+BLE button module
+Phone volume button trigger
+Voice command, if needed
+
+Phase 4: Improve performance
+Optimize:
+
+Image resolution
+JPEG compression
+Short prompts
+Local TTS
+Faster network request
+Error handling
+
+It should ultimately function upon wireless camera and earbuds.
+
+The camera would be pinhole cammera, an ESP32-CAM perhaps.
+The trigger should be as well attached to the camera (a button or something, so to capture an image)
+
+Let´s first tart off with phase one.
+
+We´re going to use a Samsung A04S

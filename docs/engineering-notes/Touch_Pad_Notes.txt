@@ -1,0 +1,96 @@
+XIAO ESP32S3 possible touch-pad pins
+ESP32-S3 has capacitive touch on low GPIO numbers. On the XIAO ESP32S3, good exposed touch-capable candidates include:
+
+XIAO pin	GPIO	Good for copper pad?
+D0	GPIO1	Yes, recommended
+D1	GPIO2	Yes, default button/touch pin
+D2	GPIO3	Yes
+D3	GPIO4	Yes
+D4	GPIO5	Yes
+D5	GPIO6	Yes
+D8	GPIO7	Yes
+D9	GPIO8	Yes
+D10	GPIO9	Yes
+
+
+
+ESP32-CAM possible touch-pad pins
+Classic ESP32 capacitive touch pins are:
+
+Touch channel	GPIO	ESP32-CAM usage note
+T0	GPIO4	Avoid; usually flash LED / SD
+T1	GPIO0	Avoid; camera XCLK / boot strap
+T2	GPIO2	Possible only if not using SD; boot-sensitive
+T3	GPIO15	Possible if not using SD; boot-sensitive
+T4	GPIO13	Good default; also SD shared
+T5	GPIO12	Avoid if possible; boot flash-voltage strap
+T6	GPIO14	Good separate touch pad pin; also SD shared
+T7	GPIO27	Avoid; camera SCCB/SIOD
+T8	GPIO33	Possible if physically accessible; often not conveniently exposed
+T9	GPIO32	Avoid; camera power-down pin on AI Thinker
+
+
+
+If you want the old physical push button again
+
+You can override in PlatformIO build flags or in the .ino:
+
+#define VISIONCAM_TRIGGER_MODE VISIONCAM_TRIGGER_BUTTON
+Available modes:
+
+VISIONCAM_TRIGGER_BUTTON
+VISIONCAM_TRIGGER_TOUCH
+VISIONCAM_TRIGGER_BOTH
+
+
+
+Sensitivity tuning
+More sensitive:
+
+http://192.168.4.1/config?touch_threshold_percent=85
+
+Permanent setting in platformio.ini
+Open:
+firmware/platformio.ini
+
+For ESP32-CAM, add the sensitivity flag under:
+[env:esp32cam_ai_thinker]
+
+For XIAO ESP32S3 Sense, add it under:
+[env:xiao_esp32s3_sense]
+
+
+
+
+http://192.168.4.1/config?touch_calibrate=1
+
+http://192.168.4.1/config?touch_threshold_percent=1&touch_min_delta=60000&touch_calibrate=1 #Set touch sensivility (i.e. delta 60000; moderately unsensible)
+/config?activate_delta=35                                                           #Min threshold for up to take pictures, requests, etc.
+
+VISIONCAM_TOUCH_DEEP_SLEEP_HOLD_MS 5000UL                                           #Time to press it down so it turns off (ESP)
+touch_deep_sleep_wake=true/flase                                                    #Whether the ESP awakens by tapping the touch pad
+
+PRess Button:
+Pressed 5 secs: Reboots
+Pressed onced (when asleep): It turns it on
+
+
+
+Default power timing:
+- Hold the tactile pad for 5000 ms (5 seconds) while awake to enter deep sleep.
+- After waking by the tactile pad, keep touching it for 3000 ms (3 seconds) to confirm wake. A short accidental touch wakes the chip briefly, then firmware returns to deep sleep.
+- Change these from the Android app under Power / idle / trigger settings, or directly with:
+/config?touch_sleep_hold_ms=5000&touch_wake_hold_ms=3000
+
+
+
+Automatic per-boot touch calibration
+VISION_AUDIO_TOUCH_AUTOCAL_PY_PATCH_V1
+- On boot, the firmware loads the previous NVS calibration only as a temporary startup baseline.
+- The camera, Wi-Fi AP, and HTTP server are started first.
+- Then the final touch baseline is scheduled in the main loop after TOUCH_PAD_BOOT_CALIBRATION_SETTLE_MS.
+- This patch sets the default settle delay to 5000 ms.
+- During that pending window, capacitive touch is ignored as a trigger/power-hold source so a stale baseline cannot immediately send the device back to deep sleep.
+- Keep the touch pad released during the first few seconds after power-up/reset.
+- After calibration, /touch should show raw close to baseline and active=false while untouched.
+

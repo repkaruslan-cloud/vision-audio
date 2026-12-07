@@ -1,0 +1,184 @@
+# Copy this file to local.properties on your PC and edit the values.
+# Android Studio usually creates sdk.dir automatically.
+# sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+
+# Optional. The app automatically omits/retries unsupported optional
+# API settings such as temperature when the selected model rejects them.
+
+# Note: these OpenAI values are now build-time/default values only.
+# The Android app has an "AI request settings" section that starts with
+# these defaults, saves edits on the phone, and uses the currently shown
+# app values for new AI requests.
+
+# -------------------------------------------------------------------
+# OpenAI / AI model settings
+# -------------------------------------------------------------------
+# Required:
+openai.api.key=YOUR_OPENAI_API_KEY
+
+# Model to use. No backup/fallback model is forced by the app.
+openai.model=gpt-5.2
+
+# Optional sampling setting.
+# Use blank, omit, default, or none to avoid sending temperature.
+# If the selected model rejects it, the app can remove it and retry.
+openai.temperature=0.2
+
+# Output token budget sent to /v1/responses.
+# 0 means app-side unlimited/as-needed: omit max_output_tokens on the first request
+# and only retry with a larger explicit budget if the API reports output-token exhaustion.
+openai.max.output.tokens=0
+
+# Optional retry budget used only if OpenAI returns status=incomplete because
+# max_output_tokens was exhausted. 0 means auto/as-needed retry.
+# Set a positive value only when you want to force a specific retry budget.
+openai.max.output.tokens.retry=0
+
+# Local context included when previous_response_id is not used.
+# 0 messages disables local transcript context.
+openai.context.max.messages=6
+
+# 0 means unlimited/as-needed chars: no character cap on selected local context messages.
+openai.context.max.chars=0
+
+# 0 means unlimited/as-needed chars: do not truncate the final visible/spoken answer.
+# If >0, the prompt asks for this max length and the app truncates if needed.
+openai.answer.max.chars=0
+
+# Vision input detail: high uses the most visual detail; use low for speed/cost.
+openai.image.detail=high
+
+# Optional reasoning settings for compatible models.
+# Blank/omit/default/none means do not send this field.
+# Examples: minimal, low, medium, high
+openai.reasoning.effort=high
+
+# Optional text verbosity for compatible models.
+# Blank/omit/default/none means do not send this field.
+# Examples: low, medium, high
+openai.text.verbosity=high
+
+# true = use previous_response_id conversation state when available.
+# false = only use the local context block above.
+openai.previous.response.enabled=true
+
+# Number of attempts after removing unsupported optional API settings.
+openai.request.retry.count=6
+
+# true = if a model rejects an optional API setting, remove that setting and retry.
+openai.ignore.unsupported.settings=true
+
+# -------------------------------------------------------------------
+# Android image handling
+# -------------------------------------------------------------------
+# The ESP firmware owns capture size, JPEG quality, and camera orientation
+# (hmirror/vflip for upside-down modules). Android sends the captured JPEG
+# bytes to OpenAI unchanged; it does not resize/re-encode images for the API
+# request.
+#
+# This setting is only for the on-screen preview bitmap decode, to avoid using
+# too much phone memory while displaying the last captured image.
+image.display.max.dimension=1600
+
+# -------------------------------------------------------------------
+# General AI settings / GeminiStudio / Claude aliases
+# -------------------------------------------------------------------
+# These ai.* properties are provider-general defaults.
+# The app UI can still override them at runtime on the phone.
+# ai.model can be an OpenAI model or a Gemini model depending on ai.provider.
+# Default provider: openai, gemini, or claude.
+ai.provider=openai
+# Provider-neutral model. Use gpt-* for OpenAI, gemini-* for GeminiStudio, or claude-* for Claude/Anthropic.
+ai.model=gpt-5.2
+# Provider-neutral temperature. blank/omit/default/none means do not send when the app supports that.
+ai.temperature=0.2
+# 0 means app-side unlimited/as-needed. Providers still enforce hard model limits.
+ai.max.output.tokens=0
+# 0 means auto/as-needed retry after output-token exhaustion.
+ai.max.output.tokens.retry=0
+# Local transcript context messages.
+ai.context.max.messages=6
+# 0 means no local context character cap.
+ai.context.max.chars=0
+# 0 means do not truncate the visible/spoken answer.
+ai.answer.max.chars=0
+# OpenAI vision detail. GeminiStudio and Claude ignore this.
+ai.image.detail=high
+# OpenAI reasoning effort. GeminiStudio maps this to thinking budget; Claude uses it as a prompt style instruction.
+ai.reasoning.effort=high
+# OpenAI text verbosity. GeminiStudio and Claude use this as a prompt style instruction.
+ai.text.verbosity=high
+# OpenAI previous_response_id. GeminiStudio and Claude ignore this and use local transcript context.
+ai.previous.response.enabled=true
+# Provider/API retry count.
+ai.request.retry.count=6
+# Unsupported optional setting retry. Claude can retry without optional temperature if rejected.
+ai.ignore.unsupported.settings=true
+# GeminiStudio / Google AI Studio API key. Leave blank if you use OpenAI/Claude only.
+gemini.api.key=YOUR_GEMINI_API_KEY
+
+# Claude / Anthropic API key. Leave blank if you use OpenAI/Gemini only.
+# Accepted aliases: anthropic.api.key or claude.api.key.
+anthropic.api.key=YOUR_ANTHROPIC_API_KEY
+
+# -------------------------------------------------------------------
+# Gemini Studio / Google AI Studio mobile-data fix (GEMINI_STUDIO_MOBILE_FIX_PATCH_V2)
+# -------------------------------------------------------------------
+# To use Gemini instead of OpenAI/Claude, rebuild with for example:
+#
+# ai.provider=gemini
+# ai.model=gemini-2.5-flash
+# gemini.api.key=YOUR_GEMINI_API_KEY
+#
+# Accepted Gemini key aliases:
+# gemini.api.key
+# geministudio.api.key
+# gemini.studio.api.key
+# google.ai.api.key
+# google.api.key
+# googleai.api.key
+#
+# Accepted environment variables:
+# GEMINI_API_KEY, GEMINISTUDIO_API_KEY, GEMINI_STUDIO_API_KEY,
+# GOOGLE_AI_API_KEY, GOOGLE_API_KEY, GOOGLEAI_API_KEY
+#
+# Important: the app saves AI settings on the phone. After changing
+# local.properties and reinstalling, tap "Reset AI Settings to Config Defaults"
+# in the app, or clear the app storage, if the old openai/gpt values still show.
+
+# -------------------------------------------------------------------
+# Claude / Anthropic Messages API
+# -------------------------------------------------------------------
+# To use Claude instead of OpenAI/Gemini, rebuild with for example:
+#
+# ai.provider=claude
+# ai.model=claude-3-5-sonnet-20241022
+# anthropic.api.key=YOUR_ANTHROPIC_API_KEY
+#
+# Accepted Claude key aliases:
+# anthropic.api.key
+# claude.api.key
+#
+# Accepted Claude model aliases:
+# claude.model
+# anthropic.model
+#
+# Accepted environment variables:
+# ANTHROPIC_API_KEY, CLAUDE_API_KEY, ANTHROPIC_MODEL, CLAUDE_MODEL
+#
+# Claude uses Anthropic's /v1/messages endpoint. That API requires max_tokens,
+# so when ai.max.output.tokens=0 the Android app sends a large required initial
+# budget instead of the old 1024-token fallback. If Claude returns no visible
+# text with stop_reason=max_tokens, the app auto-retries with a larger budget
+# while ai.max.output.tokens.retry remains 0.
+#
+# Important: the app saves AI settings on the phone. After changing
+# local.properties and reinstalling, tap "Reset AI Settings to Config Defaults"
+# in the app, or clear the app storage, if old provider/model values still show.
+
+
+# -------------------------------------------------------------------
+# UNLIMITED_AS_NEEDED_TOKENS_PATCH_V1
+# Reminder: no provider offers literal infinite output. The patched app treats
+# 0 as app-side uncapped/as-needed and automatically retries token-exhausted
+# no-text responses up to the provider/model hard limit and request retry count.

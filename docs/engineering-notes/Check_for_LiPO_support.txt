@@ -1,0 +1,36 @@
+Check for pins naming:
+BAT
+BATT
+VBAT
+LiPo
+3.7V
+JST
+
+Check for IC (integrated circuits):
+TP4056
+MCP73831
+MCP73832
+BQ24075
+IP5306
+AXP192
+AXP2101
+CN3065
+ETA9740
+
+Check for keywords claiming:
+LiPo charging
+battery charging
+charging circuit
+charge management
+JST battery connector
+3.7V lithium battery
+battery management
+charger IC
+PMU
+
+Check for schematics:
+USB 5V / VBUS
+   ↓
+charger IC
+   ↓
+battery connector

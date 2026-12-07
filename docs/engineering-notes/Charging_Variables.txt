@@ -1,0 +1,40 @@
+Charging variables and ADC pin set (where the voltage reading will take place)
+
+firmware/platformio.ini :
+
+[env:xiao_esp32s3_sense]
+build_flags =
+    ${env.build_flags}
+    -UBOARD_AI_THINKER
+    -DBOARD_XIAO_ESP32S3
+    -DBOARD_HAS_PSRAM
+    -DARDUINO_USB_MODE=1
+    -DARDUINO_USB_CDC_ON_BOOT=1
+    -DVISIONCAM_TRIGGER_MODE=VISIONCAM_TRIGGER_BOTH
+
+    ; Battery ADC pin
+    -DBATTERY_ADC_PIN=XIAO_D8                          #Pin to use
+    -DBATTERY_DIVIDER_MULTIPLIER_MILLIS=2000           #There are two resistors (V gets devided (2)), so a "2" multiplier ´s needed
+    -DBATTERY_CAPACITY_MAH=500                         #Battery´s capacity
+
+
+
+Current (mA) state variables to measure discharge time. Systems uses a combined measure of either a preset of av. Amps. connsumed per operation as well a consumption curve rate . i.e., "ten minutes from now, x voltagge´s been consumed so left battery´s..."
+
+firmware/platformio.ini :
+
+    ; State-based current model
+    -DBATTERY_IDLE_CURRENT_MA=170
+    -DBATTERY_MODERATE_IDLE_CURRENT_MA=120
+    -DBATTERY_DEEP_IDLE_AWAKE_CURRENT_MA=120
+    -DBATTERY_HTTP_CURRENT_MA=170
+    -DBATTERY_CAPTURE_CURRENT_MA=260
+    -DBATTERY_WIFI_TRANSFER_CURRENT_MA=210
+    -DBATTERY_ACTIVITY_WINDOW_SECONDS=600
+    -DBATTERY_ACTIVITY_BUCKET_SECONDS=10
+
+    ; Voltage trend estimate
+    -DBATTERY_VOLTAGE_TREND_SAMPLE_INTERVAL_MS=30000
+    -DBATTERY_VOLTAGE_TREND_MIN_SPAN_MS=180000
+    -DBATTERY_VOLTAGE_TREND_MIN_DROP_MV=12           #Minimum vvoltage drop to sample 
+    -DBATTERY_VOLTAGE_TREND_EMPTY_MV=3300            #Voltage considered for "empty battery"

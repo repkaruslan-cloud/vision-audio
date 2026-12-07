@@ -1,0 +1,44 @@
+ESP Wi-Fi power commands:
+
+Use dBm:
+
+/config?wifi_tx_power_dbm=11
+/config?wifi_tx_power_dbm=17
+/config?wifi_tx_power_dbm=19.5
+
+/config?wifi_ps=none
+/config?wifi_ps=min
+/config?wifi_ps=max
+
+
+
+Camera complete idle-off commands:
+
+/config?camera_idle_powerdown=true
+
+Set the camera-off idle time.
+/config?camera_idle_ms=120000
+
+
+
+Deep-idle commands:
+
+Enable deep idle:
+/config?sleep_mode=deep
+Set deep-idle timeout:
+/config?deep_idle_ms=180000
+
+
+
+
+
+
+Touch-pad sleep/wake hold commands:
+
+Default requested timing:
+/config?touch_sleep_hold_ms=5000&touch_wake_hold_ms=3000
+
+touch_sleep_hold_ms = hold tactile pad while awake to enter deep sleep.
+touch_wake_hold_ms = hold tactile pad after touch wake to confirm full wake. Set 0 to disable the confirmation gate.
+
+These are also configurable from the Android app's Power / idle / trigger settings.

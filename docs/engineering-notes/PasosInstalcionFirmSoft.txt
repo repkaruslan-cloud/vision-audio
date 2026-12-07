@@ -1,0 +1,1018 @@
+0. What the finished system does
+The final flow is:
+
+ESP32-CAM + button + battery
+        |
+        | local Wi-Fi AP: VisionCam-AP
+        | http://192.168.4.1
+        v
+Samsung A04S Android app
+        |
+        | mobile data
+        v
+OpenAI API
+        |
+        v
+Android Text-to-Speech
+        |
+        v
+Bluetooth earbuds
+Important: the ESP32-CAM does not call the AI API.
+It only captures photos and serves them to the phone over local Wi-Fi.
+
+1. Parts you need
+Core electronics
+You need:
+
+ESP32-CAM AI Thinker-style board
+
+With OV2640 camera.
+Preferably with PSRAM.
+Your uploaded product page shows this type.
+ESP32-CAM-MB programmer/base
+
+Used for flashing through USB.
+You do not need to keep this base in the final wearable build, unless you want to.
+booster_3 charger/boost board
+
+Green board with labels similar to:
+IN+
+IN-
+BAT+
+BAT-
+VOUT+
+VOUT-
+It has a small trimmer/potentiometer to adjust output voltage.
+This board can output much more than 5 V, so it must be adjusted before connecting the ESP32.
+Single-cell 3.7 V LiPo/Li-ion battery
+
+Recommended for first practical tests: 1000 mAh or larger.
+250–300 mAh is possible only for very short tests, but be careful: many TP4056 boards charge at about 1 A, which is too high for small cells unless the charge current is modified.
+Momentary push button
+
+Normal tactile push button.
+Used as the camera trigger/control button.
+Small slide switch
+
+Strongly recommended.
+Put it between booster output and ESP32 5 V input.
+Wires
+
+Power wires: 24–26 AWG preferred.
+Button wires: 28–30 AWG okay.
+Silicone stranded wire is best.
+Optional but recommended:
+
+470 µF to 1000 µF electrolytic capacitor, 6.3 V or higher, preferably 10 V or 16 V.
+0.1 µF ceramic capacitor.
+JST connector pair for removable battery or removable ESP power.
+Kapton tape / heat shrink / double-sided foam tape / small enclosure.
+2. Important safety notes before soldering
+Please read these before connecting a battery.
+
+Do not connect the battery directly to the ESP32-CAM
+The ESP32-CAM needs a stable 5 V input on its 5V pin.
+
+Correct:
+
+LiPo battery -> booster_3 BAT pads -> booster output adjusted to 5 V -> ESP32-CAM 5V pin
+Incorrect:
+
+LiPo battery directly -> ESP32-CAM 5V
+A LiPo cell is around 4.2 V full, 3.7 V nominal, and lower when discharged. That can cause instability or brownouts.
+
+Do not feed 5 V into GPIO pins
+The ESP32 GPIO pins are 3.3 V logic only.
+
+Correct trigger wiring:
+
+GPIO13 ---- button ---- GND
+Incorrect:
+
+5V ---- button ---- GPIO13
+That can damage the ESP32.
+
+Do not connect booster_3 output before adjusting it
+booster_3 is adjustable. It can output above 5 V.
+
+Before connecting the ESP32-CAM:
+
+Connect battery to BAT+ / BAT-.
+Measure VOUT+ to VOUT- with a multimeter.
+Adjust the tiny potentiometer until output is around 5.0 V.
+Only then connect to the ESP32-CAM.
+Safe target:
+
+4.9 V to 5.1 V
+Do not connect it if it is 6 V, 9 V, 12 V, etc.
+
+Be careful with LiPo charging current
+Your booster_3 listing describes around 1 A maximum charge current.
+
+That is okay for many 1000 mAh cells if the cell allows 1C charging, but it is too aggressive for many small 250–300 mAh LiPo cells.
+
+Approximate rule:
+
+Safe charge current ≈ 0.5C to 1C
+Examples:
+
+300 mAh battery:
+0.5C = 150 mA
+1C   = 300 mA
+
+1000 mAh battery:
+0.5C = 500 mA
+1C   = 1000 mA
+So if booster_3 charges at about 1 A:
+
+1000 mAh battery: usually acceptable if rated for it.
+500 mAh battery: may be too high.
+250–300 mAh battery: usually too high.
+For a tiny wearable build, either:
+
+use a charger board configured for lower current, or
+modify the TP4056 programming resistor, or
+use a larger battery.
+For the first prototype, I recommend a protected 1000 mAh or 2000 mAh single-cell LiPo/Li-ion.
+
+3. Understand the booster_3 board
+On booster_3, the important pads are:
+
+booster_3 pad	Meaning	Connects to
+BAT+	Battery positive	LiPo red wire / battery positive
+BAT-	Battery negative	LiPo black wire / battery negative
+VOUT+	Boosted positive output	ESP32-CAM 5V, through switch
+VOUT-	Boosted output ground	ESP32-CAM GND
+IN+	5 V charging input positive	Usually already connected to USB-C input
+IN-	5 V charging input ground	Usually already connected to USB-C input
+Do not connect the ESP32-CAM to IN+ / IN-.
+
+Use:
+
+VOUT+ and VOUT-
+for powering the ESP32-CAM.
+
+Use:
+
+BAT+ and BAT-
+for the battery.
+
+Use the USB-C connector on booster_3 for charging.
+
+4. Hardware wiring overview
+The final wiring should look like this:
+
+                 USB-C charger input
+                        |
+                        v
+              +-------------------+
+              |     booster_3     |
+              |                   |
+LiPo +  ----> | BAT+         VOUT+| ---- slide switch ---- ESP32-CAM 5V
+LiPo -  ----> | BAT-         VOUT-| ---------------------- ESP32-CAM GND
+              +-------------------+
+
+ESP32-CAM GPIO13 ---- momentary button ---- ESP32-CAM GND
+
+Optional capacitor:
+470 uF to 1000 uF:
++ side -> ESP32-CAM 5V
+- side -> ESP32-CAM GND
+Very important:
+
+The booster and ESP32 must share ground.
+The button uses ESP32 ground.
+The button does not connect to battery positive or 5 V.
+5. ESP32-CAM pin connections
+For the AI Thinker ESP32-CAM firmware included in your project:
+
+Function	ESP32-CAM pin
+Power input	5V
+Ground	GND
+Trigger button	GPIO13 / IO13
+Other side of button	GND
+The firmware uses:
+
+#define BUTTON_PIN 13
+So the button should be:
+
+GPIO13 ---- button ---- GND
+The firmware enables the internal pull-up:
+
+pinMode(BUTTON_PIN, INPUT_PULLUP);
+That means:
+
+Button not pressed = HIGH.
+Button pressed = LOW.
+No external resistor is needed.
+Do not use GPIO0 for the user button. GPIO0 is needed for flashing/boot mode.
+
+Also, do not use the SD card while using GPIO13 for the trigger, because on many ESP32-CAM boards GPIO13 is shared with the SD card interface.
+
+6. Recommended build order
+Do not solder everything first.
+
+Use this order:
+
+Test the Android app with the phone camera.
+Flash the ESP32-CAM using USB/programmer base.
+Test the ESP32-CAM over USB power.
+Test the trigger button temporarily.
+Test booster_3 separately with a multimeter.
+Adjust booster_3 output to 5.0 V.
+Solder the power wires and switch.
+Connect battery last.
+Test the full system.
+Only then mount it in an enclosure.
+This avoids damaging the ESP32 if the booster output is wrong.
+
+7. Step 1 — Unzip the project
+Unzip:
+
+VisionAudioPrototype_Phase3_4.zip
+You should have a folder like:
+
+VisionAudioPrototype_Phase3_4/
+    app/
+    firmware/
+    README_PHASE3_4.md
+    ...
+The important firmware file is:
+
+VisionAudioPrototype_Phase3_4/firmware/vision_esp32_camera/vision_esp32_camera.ino
+The important PlatformIO config is:
+
+VisionAudioPrototype_Phase3_4/firmware/platformio.ini
+The Android app is inside:
+
+VisionAudioPrototype_Phase3_4/app/
+8. Step 2 — First test the Android side only
+Before touching the ESP32, prove that:
+
+the phone app builds,
+your OpenAI API key works,
+TTS works,
+earbuds work.
+8.1 Open the Android project
+Open this folder in Android Studio:
+
+VisionAudioPrototype_Phase3_4/
+Let Gradle sync.
+
+8.2 Add your API key
+Create or edit this file in the project root:
+
+VisionAudioPrototype_Phase3_4/local.properties
+Example for Windows:
+
+sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+openai.api.key=YOUR_OPENAI_API_KEY_HERE
+Example for macOS:
+
+sdk.dir=/Users/YOUR_USER/Library/Android/sdk
+openai.api.key=YOUR_OPENAI_API_KEY_HERE
+Example for Linux:
+
+sdk.dir=/home/YOUR_USER/Android/Sdk
+openai.api.key=YOUR_OPENAI_API_KEY_HERE
+Do not commit or share local.properties.
+
+8.3 Check the model name
+The project currently sets this in:
+
+app/build.gradle.kts
+buildConfigField(
+    "String",
+    "OPENAI_MODEL",
+    "gpt-5.2".asBuildConfigString()
+)
+If your OpenAI account/API does not have access to that model, change it to a model available to your account.
+
+For example:
+
+buildConfigField(
+    "String",
+    "OPENAI_MODEL",
+    "gpt-4.1".asBuildConfigString()
+)
+or another vision-capable model your account supports.
+
+8.4 Install on the Samsung A04S
+On the Samsung A04S:
+
+Enable Developer Options:
+
+Settings → About phone → Software information.
+Tap Build number 7 times.
+Enable USB debugging:
+
+Settings → Developer options → USB debugging.
+Connect phone to PC by USB.
+
+In Android Studio, select the phone and press Run.
+
+8.5 Pair Bluetooth earbuds
+Pair the earbuds normally in Android Bluetooth settings.
+
+Make sure media audio is enabled for the earbuds.
+
+8.6 Use “Phone Camera Test”
+Open the app and press:
+
+Phone Camera Test
+Take a picture.
+
+Expected result:
+
+The app sends the photo to the AI API.
+It displays a text answer.
+It speaks the answer through Android TTS.
+Audio should come through the earbuds.
+If this does not work, fix the Android/API/TTS side before working on the ESP32 hardware.
+
+9. Step 3 — Flash the ESP32-CAM firmware
+The included firmware creates:
+
+SSID: VisionCam-AP
+Password: vision1234
+IP: 192.168.4.1
+The phone connects to this AP and fetches images/events from:
+
+http://192.168.4.1
+9.1 Recommended method: PlatformIO
+Install:
+
+VS Code.
+PlatformIO extension.
+Open this folder in VS Code / PlatformIO:
+
+VisionAudioPrototype_Phase3_4/firmware/
+The included platformio.ini has this environment:
+
+[env:esp32cam_ai_thinker]
+board = esp32cam
+build_flags =
+    ${env.build_flags}
+    -DBOARD_AI_THINKER
+    -DBOARD_HAS_PSRAM
+board_build.partitions = huge_app.csv
+9.2 Put ESP32-CAM on the programmer base
+If your ESP32-CAM came with the ESP32-CAM-MB base:
+
+Insert the ESP32-CAM into the MB base.
+Connect the camera ribbon if not already connected.
+Connect the base to your computer by USB.
+Do not connect booster_3 or battery yet.
+If the ESP32-CAM has no headers soldered, solder the 2 × 8 header pins first so it can fit into the programmer base.
+
+9.3 Upload with PlatformIO
+From a terminal:
+
+cd VisionAudioPrototype_Phase3_4/firmware
+pio run -e esp32cam_ai_thinker -t upload
+Then open serial monitor:
+
+pio device monitor -b 115200
+Expected serial output after reset:
+
+VisionCam ESP32 starting...
+Board: ESP32-CAM AI Thinker
+Camera initialized.
+AP SSID: VisionCam-AP
+AP IP: 192.168.4.1
+HTTP server started.
+If the upload fails with “Connecting...”, your board may need manual boot mode.
+
+10. If flashing fails
+With ESP32-CAM-MB base
+Some programmer bases auto-reset properly. Some do not.
+
+Try this:
+
+Hold the IO0 or BOOT button on the base if it has one.
+Press and release RST.
+Start upload.
+When upload begins, release IO0 / BOOT.
+After upload finishes, press RST again.
+If the board remains in bootloader mode after flashing, remove any GPIO0 to GND connection and reset.
+
+Without ESP32-CAM-MB base
+If using a USB-to-serial adapter:
+
+USB-to-serial adapter	ESP32-CAM
+5 V	5V
+GND	GND
+TX	U0R / RX0 / GPIO3
+RX	U0T / TX0 / GPIO1
+GND	GPIO0 temporarily for flashing
+Flashing sequence:
+
+Connect GPIO0 to GND.
+Press reset.
+Upload.
+Disconnect GPIO0 from GND.
+Press reset again.
+Use a USB-to-serial adapter capable of stable power, or power the ESP32-CAM from a separate stable 5 V supply while sharing GND.
+
+11. Step 4 — Test ESP32-CAM before soldering battery power
+After flashing, keep the ESP32-CAM powered by USB/programmer base.
+
+On phone or computer:
+
+Connect to Wi-Fi:
+SSID: VisionCam-AP
+Password: vision1234
+2. Open a browser:
+
+http://192.168.4.1/health
+You should see JSON similar to:
+
+{
+  "device": "ESP32-CAM AI Thinker",
+  "ip": "192.168.4.1",
+  "ssid": "VisionCam-AP",
+  "sleep_mode": "moderate",
+  "framesize": "SVGA",
+  "jpeg_quality": 16
+}
+3. Test capture:
+
+http://192.168.4.1/capture.jpg
+You should see a camera image.
+
+4. Test latest image:
+
+http://192.168.4.1/latest.jpg
+If these work, the ESP32 firmware and camera are okay.
+
+12. Step 5 — Temporarily test the button before final soldering
+Before soldering the actual button, use a short jumper wire.
+
+With ESP32-CAM powered by USB/programmer:
+
+Connect one jumper to GND.
+Briefly touch the other end to GPIO13.
+Then check:
+
+http://192.168.4.1/event?after=0
+A quick tap should eventually produce:
+
+"type": "capture"
+A long press, more than about 850 ms, should produce:
+
+"type": "send"
+Button gesture mapping:
+
+Physical action	Firmware event	App action
+1 tap	capture	Capture photo and save as pending
+Long press	send	Send pending photo/images to AI
+2 taps	repeat	Reread last answer through TTS
+3 taps	clear	Clear pending images and context
+Timing in firmware:
+
+LONG_PRESS_MS = 850
+MULTI_TAP_WINDOW_MS = 480
+DEBOUNCE_MS = 35
+If GPIO13-to-GND works, then solder the real button later.
+
+13. Step 6 — Prepare booster_3 before connecting ESP32
+Do this with the ESP32 disconnected.
+
+13.1 Inspect booster_3 labels
+Find the pads:
+
+BAT+
+BAT-
+VOUT+
+VOUT-
+IN+
+IN-
+The exact board orientation can vary, so trust the silkscreen labels printed on your PCB.
+
+13.2 Connect battery to BAT pads
+If your battery has a JST connector, I recommend using a matching JST pigtail instead of soldering directly to the cell wires.
+
+Battery wiring:
+
+Battery red wire   -> BAT+
+Battery black wire -> BAT-
+Before soldering:
+
+Use a multimeter.
+Confirm battery red is positive.
+Confirm battery black is negative.
+Confirm the board pad really says BAT+ and BAT-.
+Do not connect the battery to IN+ / IN-.
+
+13.3 Measure output
+Set your multimeter to DC volts.
+
+Measure:
+
+red probe   -> VOUT+
+black probe -> VOUT-
+If the output is not around 5 V, adjust the small trim potentiometer.
+
+13.4 Adjust output to 5 V
+Use a small screwdriver.
+
+Adjust slowly.
+
+Target:
+
+5.00 V
+Acceptable:
+
+4.9 V to 5.1 V
+Do not connect the ESP32-CAM if output is above about 5.2 V.
+
+Remember: this board can output much higher voltage. Accidentally feeding 9 V or 12 V to the ESP32-CAM can kill it.
+
+14. Step 7 — Solder the final power wiring
+Once booster_3 output is confirmed at 5.0 V, solder the output wiring.
+
+Recommended final power wiring:
+
+booster_3 VOUT+ ---- slide switch ---- ESP32-CAM 5V
+booster_3 VOUT- --------------------- ESP32-CAM GND
+Do not connect to the ESP32-CAM 3.3V pin.
+
+Use the 5V pin.
+
+Why add the slide switch?
+The switch lets you turn the ESP32 off while:
+
+charging the battery,
+flashing the ESP32 from USB,
+storing the device,
+preventing accidental boot.
+I recommend putting the switch in the positive output line:
+
+VOUT+ ---- switch ---- ESP32 5V
+Leave ground connected.
+
+This way, the charger can still charge the battery while the ESP32 is off.
+
+15. Step 8 — Add optional capacitor for stability
+ESP32-CAM boards often brown out because Wi-Fi and camera cause current spikes.
+
+Recommended capacitor:
+
+470 uF to 1000 uF electrolytic capacitor
+Connect it close to the ESP32-CAM power pins:
+
+capacitor +  -> ESP32-CAM 5V
+capacitor -  -> ESP32-CAM GND
+Use a capacitor rated at least 6.3 V.
+10 V or 16 V is safer.
+
+Optional additional capacitor:
+
+0.1 uF ceramic capacitor
+also between 5 V and GND.
+
+Observe electrolytic capacitor polarity. Reversed electrolytic capacitors can fail dangerously.
+
+16. Step 9 — Solder the trigger button
+The trigger button wiring is:
+
+ESP32-CAM GPIO13 ---- button ---- ESP32-CAM GND
+No resistor is required because the firmware uses internal pull-up.
+
+If your tactile button has 4 legs:
+
+Two legs on the same side are usually permanently connected.
+Pressing the button connects one side to the opposite side.
+Use a multimeter continuity mode to identify the correct two legs.
+Do not accidentally solder both wires to the same internal side of the switch, or the button will never work.
+Recommended:
+
+One wire to one side of button.
+Other wire to the opposite side of button.
+Use heat shrink or glue for strain relief.
+
+17. Step 10 — Full wiring table
+booster_3 to ESP32-CAM
+booster_3	ESP32-CAM	Notes
+VOUT+	5V	Through slide switch
+VOUT-	GND	Common ground
+BAT+	Battery positive	Red battery wire
+BAT-	Battery negative	Black battery wire
+IN+ / USB-C	5 V charging input	Do not connect to ESP
+IN- / USB-C ground	Charging ground	Do not connect as ESP output unless you know the board layout
+Button
+Button side	ESP32-CAM
+One side	GPIO13 / IO13
+Other side	GND
+18. Step 11 — First battery power-up
+Before plugging/attaching the battery permanently:
+
+Slide switch OFF.
+Battery connected to booster_3.
+Measure booster output again:
+VOUT+ to VOUT-.
+Confirm about 5.0 V.
+Turn slide switch ON.
+Measure at ESP32-CAM:
+5V to GND.
+Confirm about 5.0 V.
+Watch/listen for boot:
+ESP32-CAM may get slightly warm.
+It should create Wi-Fi AP VisionCam-AP.
+If the voltage drops below about 4.7 V during boot, you may get brownouts.
+
+Fixes:
+
+Charge the battery.
+Use shorter/thicker wires.
+Add 470–1000 µF capacitor near ESP32.
+Check that booster output is actually 5 V under load.
+Use a larger battery.
+Avoid powering flash LED.
+The firmware already forces the ESP32-CAM flash LED pin low.
+
+19. Step 12 — Connect phone to ESP32-CAM
+On the Samsung A04S:
+
+Turn mobile data ON.
+Turn Wi-Fi ON.
+Connect to:
+SSID: VisionCam-AP
+Password: vision1234
+4. Android may warn:
+
+This Wi-Fi network has no internet.
+Choose the option like:
+
+Stay connected
+or:
+
+Use this network as is
+You need:
+
+Wi-Fi connected to ESP32-CAM for local camera traffic.
+Mobile data enabled for OpenAI API traffic.
+The app was written to route:
+
+ESP32 requests through Wi-Fi.
+OpenAI requests through cellular/mobile data.
+20. Step 13 — Use the Android app with the ESP32-CAM
+Open the Android app.
+
+The ESP URL should be:
+
+http://192.168.4.1
+Press:
+
+Start ESP Button Listener
+Now use the physical button on the ESP32-CAM unit.
+
+Normal usage
+Take photo
+Press once:
+
+1 tap
+Expected:
+
+ESP32 captures photo.
+App fetches /latest.jpg.
+App says something like “Photo ready.”
+Pending image count increases.
+Send photo to AI
+Long press:
+
+hold for more than about 850 ms
+Expected:
+
+App sends pending image to OpenAI over mobile data.
+App receives answer.
+Android TTS speaks answer through Bluetooth earbuds.
+The app now has TTS speed options: 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, and 2.0x.
+Reread last answer
+Double tap:
+
+2 taps
+Expected:
+
+Last answer is spoken again through earbuds.
+Clear context
+Triple tap:
+
+3 taps
+Expected:
+
+Pending photos cleared.
+Conversation context cleared.
+Last answer/context reset.
+21. Useful app buttons
+The Android app includes these useful buttons:
+
+Button	Purpose
+Start ESP Button Listener	Starts polling the ESP32 for button events
+ESP Snapshot	Takes one ESP32-CAM photo manually
+Send Pending	Sends pending photos to AI
+Clear Context	Clears pending images and AI context
+Reread Answer	Rereads last TTS answer
+Phone Camera Test	Uses phone camera instead of ESP32
+Sleep Off	Disables ESP Wi-Fi power saving
+Moderate	Default/recommended power saving
+Deep Idle	ESP enters deep sleep after idle timeout
+Deep Sleep Now	Immediately puts ESP into deep sleep
+22. Sleep mode behavior
+Default firmware sleep mode is:
+
+moderate
+This is the best default for normal use.
+
+Moderate mode
+ESP32 AP stays available.
+HTTP server stays available.
+Lower idle consumption than full-power Wi-Fi.
+Good balance.
+Deep idle
+The ESP32 eventually sleeps.
+
+When sleeping:
+
+VisionCam-AP disappears.
+Phone loses ESP Wi-Fi.
+Press the hardware button to wake the ESP32.
+Wait for AP to return.
+Reconnect phone if Android does not reconnect automatically.
+For early testing, use:
+
+Moderate
+Avoid deep sleep until the rest of the system is working.
+
+23. Useful ESP32 test URLs
+When connected to VisionCam-AP, open these in a browser:
+
+http://192.168.4.1/health
+Shows device status.
+
+http://192.168.4.1/capture.jpg
+Captures a new image.
+
+http://192.168.4.1/latest.jpg
+Returns the latest captured image.
+
+http://192.168.4.1/event?after=0
+Shows the latest button event.
+
+http://192.168.4.1/config?sleep_mode=moderate
+Sets moderate sleep mode.
+
+http://192.168.4.1/config?framesize=VGA&jpeg_quality=18
+Makes capture faster and smaller.
+
+http://192.168.4.1/config?framesize=QVGA&jpeg_quality=20
+Very fast, lower image quality.
+
+24. Recommended first camera settings
+The firmware default is:
+
+currentFrameSize = FRAMESIZE_SVGA;  // 800x600
+jpegQuality = 16;
+For faster testing, use:
+
+http://192.168.4.1/config?framesize=VGA&jpeg_quality=18
+For very fast testing:
+
+http://192.168.4.1/config?framesize=QVGA&jpeg_quality=20
+Remember: in ESP32 camera quality values, lower number usually means better quality and larger file.
+
+25. Charging the battery
+For booster_3:
+
+Turn ESP32 power switch OFF.
+Plug USB-C charger into booster_3.
+Let the battery charge.
+Watch the charge LEDs if the board has them.
+Do not leave first charging tests unattended.
+Do not charge while wearing the device.
+Important: many simple TP4056-based boards do not have proper “power-path/load sharing.”
+That means charging while the ESP32 is running can confuse charge termination.
+
+For a prototype:
+
+Turn ESP32 off while charging.
+For a polished wearable, use a board with proper power-path management.
+
+26. Enclosure and mounting notes
+Before wearing or carrying it:
+
+Insulate the underside of the ESP32-CAM.
+Insulate booster_3.
+Use Kapton tape or a nonconductive enclosure.
+Prevent battery leads from bending at solder joints.
+Add strain relief to wires.
+Keep the LiPo away from sharp solder points.
+Do not let the battery press directly into header pins.
+Keep the ESP32 antenna area away from metal.
+Do not cover the boost converter inductor with conductive material.
+Avoid metal enclosures unless using an external antenna.
+The ESP32-CAM has a PCB antenna and also may have a U.FL/IPEX connector.
+If you use the external antenna, verify the antenna selection resistor/jumper on your specific ESP32-CAM board. Many ESP32-CAM boards are configured for the PCB antenna by default.
+
+27. Troubleshooting
+Problem: Upload fails / stuck on “Connecting...”
+Likely causes:
+
+GPIO0 not in boot mode.
+Wrong USB cable.
+Driver missing.
+Weak USB power.
+Wrong COM port.
+ESP32 not reset at correct time.
+Fix:
+
+Use ESP32-CAM-MB base.
+Hold BOOT / IO0, press reset, upload, release after upload starts.
+Use a data-capable USB cable.
+Try another USB port.
+Problem: Firmware uploads but no Wi-Fi AP appears
+Check:
+
+Is GPIO0 still connected to GND? Remove it and reset.
+Is the board powered well?
+Is the serial monitor showing brownout?
+Did you upload the AI Thinker environment?
+Correct PlatformIO environment:
+
+pio run -e esp32cam_ai_thinker -t upload
+Expected AP:
+
+VisionCam-AP
+Problem: Camera init failed
+Check:
+
+Camera ribbon is inserted fully.
+Camera ribbon orientation is correct.
+OV2640 camera is connected.
+Power is stable.
+You selected AI Thinker firmware, not XIAO.
+The board really is compatible with AI Thinker pinout.
+Try reseating the camera ribbon.
+
+Problem: Brownout / random resets
+Symptoms:
+
+Serial says brownout.
+AP appears/disappears.
+Capture fails randomly.
+Device resets when taking photo.
+Fix:
+
+Use shorter power wires.
+Use thicker power wires.
+Add 470–1000 µF capacitor near ESP32 5V/GND.
+Charge battery.
+Confirm booster output stays near 5 V while booting/capturing.
+Use a better/larger battery.
+Use a better boost board if needed.
+Problem: Button does nothing
+Check:
+
+Button is wired to GPIO13 and GND.
+Not wired to 5 V.
+You used the correct two legs of the tactile button.
+Start ESP Button Listener is pressed in the app.
+Test manually with:
+http://192.168.4.1/event?after=0
+Also test by briefly touching GPIO13 to GND with a jumper.
+
+Problem: App sees ESP32 but AI request fails
+Check:
+
+Mobile data is ON.
+Phone stayed connected to VisionCam-AP.
+Android accepted the “no internet Wi-Fi” network.
+OpenAI API key is present in local.properties.
+The selected model is available to your account.
+The app’s network status shows cellular available.
+Try Phone Camera Test while disconnected from ESP Wi-Fi.
+If phone camera test fails too, the issue is API key/model/mobile data, not ESP32.
+
+Problem: Phone disconnects from ESP Wi-Fi
+Android may dislike Wi-Fi networks without internet.
+
+Try:
+
+When prompted, choose “Stay connected.”
+Disable aggressive intelligent Wi-Fi switching temporarily.
+Keep mobile data on.
+Reconnect manually to VisionCam-AP.
+Problem: Deep sleep made the camera disappear
+That is expected.
+
+To wake:
+
+Press the physical button.
+Wait a few seconds.
+Reconnect to VisionCam-AP if needed.
+Press Start ESP Button Listener again if necessary.
+For early testing, stay in:
+
+Moderate
+mode.
+
+28. Minimal “do this in order” checklist
+If you want the shortest practical sequence, do this:
+
+Software first
+Unzip VisionAudioPrototype_Phase3_4.
+Open Android project in Android Studio.
+Add openai.api.key=... to local.properties.
+Install app on Samsung A04S.
+Pair Bluetooth earbuds.
+Run Phone Camera Test.
+Confirm AI answer and TTS audio work.
+ESP32 firmware
+Put ESP32-CAM into ESP32-CAM-MB programmer base.
+Connect by USB.
+Flash:
+cd VisionAudioPrototype_Phase3_4/firmware
+pio run -e esp32cam_ai_thinker -t upload
+11. Monitor:
+
+pio device monitor -b 115200
+12. Connect phone/computer to:
+
+VisionCam-AP
+password: vision1234
+13. Open:
+
+http://192.168.4.1/health
+http://192.168.4.1/capture.jpg
+Button test
+Temporarily touch GPIO13 to GND.
+Check:
+http://192.168.4.1/event?after=0
+16. Confirm events appear.
+
+booster_3 power test
+17. Connect LiPo to:
+
+BAT+ / BAT-
+18. Measure:
+
+VOUT+ / VOUT-
+19. Adjust to:
+
+5.0 V
+20. Do not connect ESP32 until this is correct.
+
+Final soldering
+21. Solder:
+
+VOUT+ -> slide switch -> ESP32-CAM 5V
+VOUT- -> ESP32-CAM GND
+22. Solder button:
+
+GPIO13 -> button -> GND
+23. Optional capacitor:
+
++ capacitor -> 5V
+- capacitor -> GND
+Turn switch ON.
+Confirm VisionCam-AP appears.
+Open Android app.
+Connect phone Wi-Fi to ESP AP.
+Keep mobile data ON.
+Press Start ESP Button Listener.
+Use physical button:
+1 tap = photo
+long press = send to AI
+2 taps = reread answer
+3 taps = clear
+29. The most important wiring rule
+For booster_3 and ESP32-CAM, the final power wiring is only this:
+
+booster_3 VOUT+  ->  ESP32-CAM 5V
+booster_3 VOUT-  ->  ESP32-CAM GND
+through a switch on the positive line.
+
+The trigger button is separate:
+
+ESP32-CAM GPIO13 -> button -> ESP32-CAM GND
+Do not connect the booster to GPIO13.
+Do not connect 5 V to the button GPIO.
+Do not connect the battery directly to the ESP32-CAM.
+Do not connect booster output until it is adjusted to 5.0 V.
+
+Can i still use the Flashing MB module after soldering the battery and booster/charger
+
+Output
+2,697t
+Reasoning
+Evaluating power and connections
+
+I need to answer a question while including precautions. Users can use the motherboard after soldering if they isolate power to avoid backfeeding, perhaps by switching off the booster or removing the battery. There's some discussion about the physical fitting of wires. Button GPIO13 is okay, but GPIO0 isn’t tied. When flashing, power should come from the motherboard USB. The challenge arises with two 5V sources tied to the ESP. Overall, if not careful, it could lead to conflicts.
+
+Discussing soldering precautions
+
+It's not recommended to solder directly to the ESP 5V without isolation. Using a Schottky diode for the power path seems like a good idea. I should mention that the ESP32-CAM must be physically removed from its final enclosure to access the headers. I want to ensure that the battery and booster are off while soldering and avoid charging while flashing. Also, the final build must consider wire insulation to prevent shorts. There are details about the capacitor's inrush current that might affect performance too.
+
+Clarifying battery and charger connections
+
+If "battery and booster/charger soldered" means the battery is attached and the charger output goes to the ESP through a switch, then I would say yes, that's correct with the switch or connector. However, if it’s not set up that way, a switch or connector should be added before proceeding. The good news is, there’s no need for any code in this case. Keeping things simple is the best approach!

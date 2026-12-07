@@ -1,0 +1,23 @@
+Try setting the app field to:
+phone
+none
+auto_ccw
+auto
+hmirror
+vflip
+upside_down
+normal
+rotate180
+
+Case A: none is upside down, rotate180 is upright
+
+Case B: none is upright, auto is upside down
+Then the ESP firmware or module is already correcting the fixed mount, and auto is double-rotating.
+Use: phone
+
+Case C: none is mirrored
+If text is backwards like a mirror, use:
+hmirror
+or firmware-side mirror settings.
+If it is vertically flipped, use:
+vflip
